@@ -184,7 +184,7 @@ footer{text-align:center;color:var(--suave);font-size:13px;padding:8px 0 24px}
 
 <main class="largura">
   <div class="cab">
-    <div><h1>Painel do check list</h1><p>Conformidade dos check lists de Empilhadeiras e Transpaleteiras, por colaborador, equipamento, turno e gestor.</p></div>
+    <div><h1>Painel do check list</h1></div>
     <div class="acoes">
       <button class="btn btn-secundario" id="btn-limpar" type="button">Limpar filtros</button>
     </div>
@@ -308,26 +308,99 @@ async function buscar() {
   }
   throw new Error("sem acesso à planilha publicada");
 }
+// ───────── Identificação de operador (logins OPERADOR.ADM.MASTER) e observações ─────────
+const NI = "NÃO IDENTIFICADO";
+const palavras = v => semAcento(v).split(/[^A-Z]+/).filter(p => p.length >= 2);
+const PREP = new Set(["DA", "DE", "DO", "DAS", "DOS", "E"]);
+const FILLER = new Set(["FROTA", "MAQUINA", "MAQ", "EQUIPAMENTO", "EQUIP", "EMPILHADEIRA", "TRANSPALETEIRA", "NUMERO", "NO", "OPERADOR"]);
+const turnoDoHorario = row => { const m = (row[CD] || "").match(/(\d{1,2}):(\d{2})/); if (!m) return ""; const h = +m[1]; return h >= 6 && h < 19 ? "DIURNO" : "NOTURNO"; };
+
+function montarCadastro(L, cab) {
+  // Base dim_operadores (colunas nome_completo, gestor, turno, tipo_equipamento, numero_frota da aba pub_dashboard)
+  const s = cab.indexOf("nome_completo"), dim = [];
+  if (s < 0) return { dim, pessoas: [] };
+  for (let i = 1; i < L.length; i++) {
+    const nome = (L[i][s] || "").trim();
+    if (!nome || /ADM\.MASTER/i.test(nome)) continue;
+    dim.push({ nome, gestor: (L[i][s + 1] || "").trim(), turno: semAcento(L[i][s + 2]), tipo: (L[i][s + 3] || "").trim().toUpperCase(), frota: (L[i][s + 4] || "").trim() });
+  }
+  return { dim };
+}
+
 function processar(texto) {
   const L = lerCSV(texto), cab = L[0].map(h => h.trim());
   iCols = cab.filter(h => h && !META.has(h));
-  raw = [];
+  const { dim } = montarCadastro(L, cab);
+  const linhas = [];
   for (let i = 1; i < L.length; i++) {
-    const row = {}; cab.forEach((h, j) => { if (h) row[h] = (L[i][j] || "").trim(); });
-    const nome = row[CN] || "", frota = row[CF] || "";
-    // Fora: linhas sem registro e lançamentos de teste (OPERADOR.ADM.MASTER / frota 0)
-    if (!nome || /ADM\.MASTER/i.test(nome) || frota === "0") continue;
-    raw.push(row);
+    const row = {}; cab.forEach((h, j) => { if (h && !META.has(h) || [CN, CG, CE, CF, CD, CO, "HORIMETRO"].includes(h)) row[h] = (L[i][j] || "").trim(); });
+    if (!row[CN]) continue;
+    linhas.push(row);
   }
-  // Equipamento em branco: usa o tipo mais registrado para a mesma frota
-  const porFrota = {};
-  raw.forEach(r => { const e = (r[CE] || "").toUpperCase(); if (e && r[CF]) { (porFrota[r[CF]] ||= {})[e] = ((porFrota[r[CF]] || {})[e] || 0) + 1; } });
-  raw.forEach(r => {
-    r[CE] = (r[CE] || "").toUpperCase();
-    if (!r[CE]) { const m = porFrota[r[CF]]; r[CE] = m ? Object.entries(m).sort((a, b) => b[1] - a[1])[0][0] : "NÃO INFORMADO"; }
-    if (!r[CG]) r[CG] = "NÃO INFORMADO";
+  // Diretório de pessoas: dim_operadores + quem já registrou check com o próprio login
+  const pessoas = new Map();
+  dim.forEach(d => pessoas.set(d.nome, { nome: d.nome, gestor: d.gestor, frotas: [d.frota], tipo: d.tipo }));
+  const gestorBDA = {};
+  linhas.forEach(r => { if (!/ADM\.MASTER/i.test(r[CN]) && r[CG]) { const g = (gestorBDA[r[CN]] ||= {}); g[r[CG]] = (g[r[CG]] || 0) + 1; } });
+  Object.entries(gestorBDA).forEach(([nome, g]) => { if (!pessoas.has(nome)) pessoas.set(nome, { nome, gestor: Object.entries(g).sort((a, b) => b[1] - a[1])[0][0], frotas: [], tipo: "" }); });
+  const lista = [...pessoas.values()].map(p => ({ ...p, tok: palavras(p.nome).filter(t => !PREP.has(t)) }));
+  const primeiros = new Set(lista.map(p => p.tok[0]));
+  // Frotas conhecidas e tipo de equipamento por frota
+  const tipoFrota = {};
+  dim.forEach(d => { if (d.frota && d.tipo) tipoFrota[d.frota] = d.tipo; });
+  linhas.forEach(r => { const e = (r[CE] || "").toUpperCase(); if (e && r[CF] && r[CF] !== "0" && !/ OU /.test(e)) { const m = (tipoFrota["#" + r[CF]] ||= {}); m[e] = (m[e] || 0) + 1; } });
+  const tipoDaFrota = f => tipoFrota[f] || (tipoFrota["#" + f] ? Object.entries(tipoFrota["#" + f]).sort((a, b) => b[1] - a[1])[0][0] : "");
+  const frotasConhecidas = new Set([...dim.map(d => d.frota), ...linhas.map(r => r[CF])].filter(f => f && f !== "0"));
+
+  function identificar(row) {
+    const obs = row[CO] || "", pal = palavras(obs);
+    const nums = (obs.match(/\d{2,4}/g) || []).filter(n => frotasConhecidas.has(n));
+    const frota = nums[0] || "";
+    // 1) nome escrito na observação
+    let pessoa = null, nomeLivre = "";
+    const idx = pal.findIndex(p => primeiros.has(p));
+    if (idx >= 0) {
+      // sobrenome = palavra colada ao primeiro nome (separada só por espaço ou ponto)
+      const mS = semAcento(obs).match(new RegExp("(?:^|[^A-Z])" + pal[idx] + "[ .]+([A-Z]{2,})"));
+      const seguinte = mS && !FILLER.has(mS[1]) && !PREP.has(mS[1]) ? mS[1] : "";
+      let cand = lista.filter(p => p.tok[0] === pal[idx]);
+      if (seguinte && cand.some(p => p.tok.includes(seguinte))) cand = cand.filter(p => p.tok.includes(seguinte));
+      else if (seguinte && cand.every(p => !p.tok.includes(seguinte)) && seguinte.length >= 4) cand = [];
+      if (cand.length > 1 && frota) { const c2 = cand.filter(p => p.frotas.includes(frota)); if (c2.length) cand = c2; }
+      if (cand.length > 1) { const t = turnoDoHorario(row); const c2 = cand.filter(p => { const d = dim.find(x => x.nome === p.nome); return d && d.turno.includes(t); }); if (c2.length === 1) cand = c2; }
+      if (cand.length === 1) pessoa = cand[0];
+      else nomeLivre = [pal[idx], seguinte].filter(Boolean).join(" ");
+    }
+    // 2) só o número do equipamento: operador da frota no turno do horário do check
+    if (!pessoa && !nomeLivre && frota) {
+      const t = turnoDoHorario(row);
+      const cand = dim.filter(d => d.frota === frota && d.turno.split("/").includes(t));
+      if (cand.length === 1) pessoa = pessoas.get(cand[0].nome);
+    }
+    const f = frota || (pessoa && pessoa.frotas[0]) || "";
+    row.__adm = row[CN];
+    row[CN] = pessoa ? pessoa.nome : NI;
+    row[CG] = pessoa ? (pessoa.gestor || row[CG]) : NI;
+    row[CF] = f || "NÃO INFORMADO";
+    row[CE] = (f && tipoDaFrota(f)) || (pessoa && pessoa.tipo) || "NÃO INFORMADO";
+  }
+
+  raw = [];
+  linhas.forEach(row => {
+    if (/ADM\.MASTER/i.test(row[CN])) identificar(row);
+    else if (row[CF] === "0") return; // lançamento de teste
+    row[CE] = (row[CE] || "").toUpperCase();
+    if (!row[CE] || / OU /.test(row[CE])) row[CE] = tipoDaFrota(row[CF]) || "NÃO INFORMADO";
+    if (!row[CG]) row[CG] = "NÃO INFORMADO";
+    // Observação que só repete o número da frota (e/ou o nome do operador) não entra no quadro
+    const sobra = palavras((row[CO] || "").replace(/\d+/g, n => n === row[CF] ? " " : " " + n + " "))
+      .filter(p => !FILLER.has(p) && !PREP.has(p) && !palavras(row[CN]).includes(p) && !palavras(row.__adm || "").includes(p));
+    const outrosNums = ((row[CO] || "").match(/\d+/g) || []).filter(n => n !== row[CF]);
+    row.__obsUtil = sobra.length > 0 || outrosNums.length > 0;
+    raw.push(row);
   });
 }
+
 async function carregar(avisar) {
   try {
     processar(await buscar()); carregado = true;
@@ -375,7 +448,7 @@ function calcStats(data) {
     if (!bC[nome]) bC[nome] = { c: 0, nc: 0, checks: 0, gestor };
     if (!bE[equip]) bE[equip] = { c: 0, nc: 0, checks: 0, frotas: new Set() };
     if (!bG[gestor]) bG[gestor] = { c: 0, nc: 0, checks: 0, colabs: new Set() };
-    bC[nome].checks++; bE[equip].checks++; bE[equip].frotas.add(frota); bG[gestor].checks++; bG[gestor].colabs.add(nome);
+    bC[nome].checks++; bE[equip].checks++; bE[equip].frotas.add(frota); bG[gestor].checks++; if (nome !== NI) bG[gestor].colabs.add(nome);
     if (turno && bT[turno]) bT[turno].checks++;
     if (dStr) { const dt = new Date(dStr + "T12:00:00"); bS[dt.getDay()]++; if (!bD[dStr]) bD[dStr] = { c: 0, nc: 0 }; }
     iCols.forEach(item => {
@@ -411,12 +484,12 @@ function rKPI(s) {
     b("Taxa de conformidade", pct(taxa), `${int(s.totC)} conformes de ${int(s.totItens)} itens`, taxa == null ? "" : taxa >= 90 ? "pos" : "neg") +
     b("Não conformidades", int(s.totNC), "itens com problema", s.totNC ? "neg" : "") +
     b("Equipamentos com problema", int(eqP), `de ${int(Object.keys(s.bE).length)} equipamentos`) +
-    b("Colaboradores", int(Object.keys(s.bC).length), "realizaram checks") +
+    b("Colaboradores", int(Object.keys(s.bC).filter(n => n !== NI).length), "realizaram checks") +
     b("Frotas verificadas", int(frotas), "números de frota");
 }
 function rColab(s) {
   const g = baseGraf();
-  const sorted = Object.entries(s.bC).map(([n, v]) => ({ n, p: v.c + v.nc ? v.c / (v.c + v.nc) * 100 : 0 })).sort((a, b) => b.p - a.p).slice(0, 14);
+  const sorted = Object.entries(s.bC).filter(([n]) => n !== NI).map(([n, v]) => ({ n, p: v.c + v.nc ? v.c / (v.c + v.nc) * 100 : 0 })).sort((a, b) => b.p - a.p).slice(0, 14);
   $("cc").parentElement.style.height = Math.max(sorted.length * 30 + 50, 200) + "px";
   if (CH.c) CH.c.destroy();
   CH.c = new Chart($("cc"), { type: "bar",
@@ -499,7 +572,7 @@ function rTabela(s) {
   $("mostrando").textContent = `Mostrando ${int(sorted.length)} de ${int(sorted.length)}`;
 }
 function rObs(data) {
-  const com = data.filter(r => (r[CO] || "").length > 1);
+  const com = data.filter(r => (r[CO] || "").length > 1 && r.__obsUtil);
   $("obs-sec").hidden = !com.length;
   $("obs-b").innerHTML = com.slice(-20).reverse().map(r => `<div class="obs"><small>${esc((r[CD] || "").slice(0, 10))} · ${esc(r[CN])} · ${esc(r[CE])} · frota ${esc(r[CF])}</small>${esc(r[CO])}</div>`).join("");
 }
