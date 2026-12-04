@@ -347,6 +347,9 @@ function processar(texto) {
   Object.entries(gestorBDA).forEach(([nome, g]) => { if (!pessoas.has(nome)) pessoas.set(nome, { nome, gestor: Object.entries(g).sort((a, b) => b[1] - a[1])[0][0], frotas: [], tipo: "" }); });
   const lista = [...pessoas.values()].map(p => ({ ...p, tok: palavras(p.nome).filter(t => !PREP.has(t)) }));
   const primeiros = new Set(lista.map(p => p.tok[0]));
+  const nomesConhecidos = new Set(lista.flatMap(p => p.tok));
+  // login escrito tudo junto (ex.: THIAGOSALLES): primeiro nome + sobrenome conhecido
+  const ehLoginJunto = w => [...primeiros].some(f => f && w.startsWith(f) && w.length > f.length && nomesConhecidos.has(w.slice(f.length)));
   // Frotas conhecidas e tipo de equipamento por frota
   const tipoFrota = {};
   dim.forEach(d => { if (d.frota && d.tipo) tipoFrota[d.frota] = d.tipo; });
@@ -395,12 +398,13 @@ function processar(texto) {
     if (!row[CE] || / OU /.test(row[CE])) row[CE] = tipoDaFrota(row[CF]) || "NÃO INFORMADO";
     if (!row[CG]) row[CG] = "NÃO INFORMADO";
     if (/^CLA[IY]TON/.test(semAcento(row[CG]))) row[CG] = "JEFFREY"; // Claiton não é mais gestor: equipe passou para o Jeffrey
+    if (/^VAGNER/.test(semAcento(row[CG]))) row[CG] = "VAGNER AVELINO"; // mesmo gestor escrito de dois jeitos
     if (row[CN] === NI) return; // check sem operador identificado fica fora do painel
     // Observação que só repete o número da frota (e/ou o nome do operador) não entra no quadro
-    const sobra = palavras((row[CO] || "").replace(/\d+/g, n => n === row[CF] ? " " : " " + n + " "))
-      .filter(p => !FILLER.has(p) && !PREP.has(p) && !palavras(row[CN]).includes(p) && !palavras(row.__adm || "").includes(p));
-    const outrosNums = ((row[CO] || "").match(/\d+/g) || []).filter(n => n !== row[CF]);
-    row.__obsUtil = sobra.length > 0 || outrosNums.length > 0;
+    // Observação que só identifica (número de frota, nome ou login de operador) não entra no quadro
+    const sobra = palavras((row[CO] || "").replace(/\d+/g, " "))
+      .filter(p => !FILLER.has(p) && !PREP.has(p) && !nomesConhecidos.has(p) && !ehLoginJunto(p) && !palavras(row.__adm || "").includes(p));
+    row.__obsUtil = sobra.length > 0;
     raw.push(row);
   });
 }
@@ -592,6 +596,15 @@ function rObs(data) {
 $("btn-limpar").addEventListener("click", () => { ["fg", "fe", "ff", "fc", "fd", "fa"].forEach(id => $(id).value = ""); applyF(); notificar("Filtros limpos."); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(false); });
 carregar(false); setInterval(() => carregar(false), RECARGA_MS);
+// Se uma versão nova do painel for publicada, a página se recarrega sozinha
+const VERSAO = "2026-12-04-7";
+setInterval(async () => {
+  try {
+    const t = await (await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })).text();
+    const m = t.match(/const VERSAO = "([^"]+)"/);
+    if (m && m[1] !== VERSAO) location.reload();
+  } catch (e) {}
+}, 5 * 60 * 1000);
 </script>
 </body>
 </html>
