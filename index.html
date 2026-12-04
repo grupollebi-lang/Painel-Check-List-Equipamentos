@@ -100,9 +100,10 @@ button,input,select{font:inherit;color:inherit}
 .pos{color:var(--bom)} .neg{color:var(--ruim)}
 
 /* Turno */
-.turnos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.turnos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
 .turno{border:1px solid var(--linha);border-top:4px solid var(--azul);border-radius:8px;padding:14px;background:var(--par)}
 .turno.t2{border-top-color:var(--amarelo)}
+.turno.t3{border-top-color:var(--texto)}
 .turno h3{margin:0 0 10px;font-size:15px}
 .turno div{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:14px}
 .turno div span:first-child{color:var(--suave)}
@@ -118,6 +119,7 @@ button,input,select{font:inherit;color:inherit}
 .gestor small{display:block;color:var(--suave);font-size:13px}
 .gestor .p{font-size:18px;font-weight:700}
 .obs{padding:10px 14px;border:1px solid var(--linha);border-left:5px solid var(--amarelo);border-radius:6px;background:var(--par);margin-bottom:8px}
+.obs-lista{max-height:560px;overflow:auto}
 .obs small{display:block;color:var(--suave);font-size:13px;margin-bottom:2px}
 
 /* Tabelas */
@@ -207,7 +209,7 @@ footer{text-align:center;color:var(--suave);font-size:13px;padding:8px 0 24px}
   <div class="l2">
     <div class="painel"><div class="pcab"><h2>Efetividade por colaborador</h2><small>% de conformidade</small></div>
       <div class="pcorpo"><div class="graf" style="height:300px"><canvas id="cc" role="img" aria-label="Conformidade por colaborador"></canvas></div></div></div>
-    <div class="painel"><div class="pcab"><h2>Comparativo de turno</h2><small>manhã e tarde</small></div>
+    <div class="painel"><div class="pcab"><h2>Comparativo de turno</h2><small>manhã, tarde e noite</small></div>
       <div class="pcorpo" id="turno-b"></div></div>
   </div>
 
@@ -236,8 +238,8 @@ footer{text-align:center;color:var(--suave);font-size:13px;padding:8px 0 24px}
       <tbody id="tbody"></tbody></table></div>
       <div class="mostrando" id="mostrando"></div></div></div>
 
-  <div class="painel" id="obs-sec" hidden><div class="pcab"><h2>Observações registradas</h2><small>campo livre</small></div>
-    <div class="pcorpo" id="obs-b"></div></div>
+  <div class="painel" id="obs-sec" hidden><div class="pcab"><h2>Observações registradas</h2><small id="obs-sub">problemas no equipamento · mês atual</small></div>
+    <div class="pcorpo obs-lista" id="obs-b"></div></div>
 
   <footer>Qualidade e Processos · Grupo LLE · Fonte: planilha do check list (Google Planilhas)</footer>
 </main>
@@ -392,6 +394,8 @@ function processar(texto) {
     row[CE] = (row[CE] || "").toUpperCase();
     if (!row[CE] || / OU /.test(row[CE])) row[CE] = tipoDaFrota(row[CF]) || "NÃO INFORMADO";
     if (!row[CG]) row[CG] = "NÃO INFORMADO";
+    if (/^CLA[IY]TON/.test(semAcento(row[CG]))) row[CG] = "JEFFREY"; // Claiton não é mais gestor: equipe passou para o Jeffrey
+    if (row[CN] === NI) return; // check sem operador identificado fica fora do painel
     // Observação que só repete o número da frota (e/ou o nome do operador) não entra no quadro
     const sobra = palavras((row[CO] || "").replace(/\d+/g, n => n === row[CF] ? " " : " " + n + " "))
       .filter(p => !FILLER.has(p) && !PREP.has(p) && !palavras(row[CN]).includes(p) && !palavras(row.__adm || "").includes(p));
@@ -437,12 +441,12 @@ function applyF() {
 const semAcento = v => (v || "").trim().toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 function isConf(v) { const u = semAcento(v); return u === "CONFORME" || u === "OK" || u === "S" || u === "SIM" || u === "C"; }
 function isNConf(v) { const u = semAcento(v); return u === "NOK" || u === "N" || u === "NAO" || u === "NC" || u === "INCONFORMIDADE" || u.startsWith("NAO CONF") || u.startsWith("NAO COMF"); }
-function getTurno(row) { const m = (row[CD] || "").match(/(\d{1,2}):(\d{2})/); if (!m) return null; const h = +m[1]; return h >= 6 && h < 14 ? "Manhã" : h >= 14 && h < 22 ? "Tarde" : "Noite"; }
+function getTurno(row) { const m = (row[CD] || "").match(/(\d{1,2}):(\d{2})/); if (!m) return null; const h = +m[1]; return h >= 6 && h < 12 ? "Manhã" : h >= 12 && h < 18 ? "Tarde" : "Noite"; }
 
 // ───────── Cálculo ─────────
 function calcStats(data) {
   let totC = 0, totNC = 0;
-  const bC = {}, bE = {}, bI = {}, bG = {}, bT = { "Manhã": { c: 0, nc: 0, checks: 0 }, "Tarde": { c: 0, nc: 0, checks: 0 } }, bS = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 }, bD = {}, hm = {};
+  const bC = {}, bE = {}, bI = {}, bG = {}, bT = { "Manhã": { c: 0, nc: 0, checks: 0 }, "Tarde": { c: 0, nc: 0, checks: 0 }, "Noite": { c: 0, nc: 0, checks: 0 } }, bS = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 }, bD = {}, hm = {};
   data.forEach(row => {
     const nome = row[CN] || "NÃO INFORMADO", equip = row[CE] || "NÃO INFORMADO", gestor = row[CG] || "NÃO INFORMADO", frota = row[CF] || "-", dStr = parseDt(row[CD]), turno = getTurno(row);
     if (!bC[nome]) bC[nome] = { c: 0, nc: 0, checks: 0, gestor };
@@ -500,9 +504,9 @@ function rColab(s) {
       scales: { x: { min: 0, max: 100, grid: g.grade, border: g.borda, ticks: { callback: v => v + "%" } }, y: { grid: g.semGrade, border: g.borda, ticks: { color: cor("--texto") } } } } });
 }
 function rTurno(s) {
-  $("turno-b").innerHTML = '<div class="turnos">' + [["Manhã", ""], ["Tarde", "t2"]].map(([t, cls]) => {
+  $("turno-b").innerHTML = '<div class="turnos">' + [["Manhã", "", "6h às 12h"], ["Tarde", "t2", "12h às 18h"], ["Noite", "t3", "18h às 6h"]].map(([t, cls, hr]) => {
     const d = s.bT[t], tot = d.c + d.nc, p = tot ? d.c / tot * 100 : null;
-    return `<div class="turno ${cls}"><h3>${t}</h3>
+    return `<div class="turno ${cls}"><h3>${t} <small style="font-weight:400;color:var(--suave)">${hr}</small></h3>
       <div><span>Checks realizados</span><span>${int(d.checks)}</span></div>
       <div><span>Itens avaliados</span><span>${int(tot)}</span></div>
       <div><span>Conformes</span><span class="pos">${int(d.c)}</span></div>
@@ -572,9 +576,15 @@ function rTabela(s) {
   $("mostrando").textContent = `Mostrando ${int(sorted.length)} de ${int(sorted.length)}`;
 }
 function rObs(data) {
-  const com = data.filter(r => (r[CO] || "").length > 1 && r.__obsUtil);
-  $("obs-sec").hidden = !com.length;
-  $("obs-b").innerHTML = com.slice(-20).reverse().map(r => `<div class="obs"><small>${esc((r[CD] || "").slice(0, 10))} · ${esc(r[CN])} · ${esc(r[CE])} · frota ${esc(r[CF])}</small>${esc(r[CO])}</div>`).join("");
+  // Só observações do mês atual e que apontam problema no equipamento
+  // (check com item não conforme ou texto que descreve defeito)
+  const hoje = new Date(), mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
+  const DEFEITO = /QUEBRA|VAZA|BARULH|RUIDO|FOLGA|ARRANH|AMASSA|SOLT|TRAVA|FALH|DEFEIT|RUIM|NAO FUNCION|SEM FUNCION|NAO LIGA|NAO ACEND|QUEIMA|RASGA|FURA|DESGAST|TORT|FALTA|PROBLEMA|ESTRAGA|DANIFIC|RACHA|FRACO|OLEO|BATEND|MANUTEN|CONSERT|TROCA|DESREGUL|PNEU|EMPERR|INOPERA|LUZ|FAROL|BUZINA|FREIO|BATERIA/;
+  const itensNC = r => iCols.filter(i => isNConf(r[i]));
+  const com = data.filter(r => (r[CO] || "").length > 1 && r.__obsUtil && parseDt(r[CD]).slice(0, 7) === mesAtual && (itensNC(r).length || DEFEITO.test(semAcento(r[CO]))));
+  $("obs-sec").hidden = false;
+  $("obs-sub").textContent = `problemas no equipamento · ${hoje.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })} · ${int(com.length) === "-" ? "0" : int(com.length)} registro(s)`;
+  $("obs-b").innerHTML = com.length ? com.slice().reverse().map(r => { const nc = itensNC(r); return `<div class="obs"><small>${esc((r[CD] || "").slice(0, 10))} · ${esc(r[CN])} · ${esc(r[CE])} · frota ${esc(r[CF])}${nc.length ? " · não conforme: " + esc(nc.join(", ")) : ""}</small>${esc(r[CO])}</div>`; }).join("") : `<p class="vazio">Nenhuma observação de problema no equipamento neste mês.</p>`;
 }
 
 // ───────── Eventos ─────────
