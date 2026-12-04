@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Check List · Grupo LLE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Padrão de layout Grupo LLE — sistemas e telas. Todas as cores vêm destas variáveis. */
+:root{
+  --navy:#0F1F46; --azul:#007CC4; --amarelo:#F6BF13; --verde:#0F8C3B; --vermelho:#C0392B;
+  --azul-claro:#C8DCF0; --zebra:#F2F6FB; --borda:#D0D0D0; --branco:#FFFFFF;
+  --pagina:var(--zebra); --painel:var(--branco); --topo:var(--branco);
+  --texto:var(--navy); --texto-suave:color-mix(in srgb,var(--navy) 66%,var(--branco));
+  --linha:var(--borda); --linha-par:var(--zebra); --linha-hover:var(--azul-claro);
+  --campo:var(--branco); --trilha:color-mix(in srgb,var(--borda) 45%,var(--branco));
+  --link:var(--azul);
+}
+:root[data-tema="escuro"]{
+  --pagina:var(--navy); --painel:color-mix(in srgb,var(--navy) 86%,var(--branco));
+  --topo:color-mix(in srgb,var(--navy) 86%,var(--branco));
+  --texto:var(--branco); --texto-suave:color-mix(in srgb,var(--branco) 72%,var(--navy));
+  --linha:color-mix(in srgb,var(--borda) 32%,var(--navy));
+  --linha-par:color-mix(in srgb,var(--navy) 78%,var(--branco));
+  --linha-hover:color-mix(in srgb,var(--azul-claro) 28%,var(--navy));
+  --campo:color-mix(in srgb,var(--navy) 78%,var(--branco));
+  --trilha:color-mix(in srgb,var(--navy) 70%,var(--branco));
+  --link:var(--azul-claro);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--pagina);color:var(--texto);font:15px/1.45 Calibri,Carlito,"Segoe UI",Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+.largura{max-width:1280px;margin:0 auto;padding:0 20px}
+
+/* Topo */
+.topo{background:var(--topo);border-bottom:3px solid var(--amarelo)}
+.topo .largura{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.logo-vazia{height:44px;min-width:92px;padding:0 12px;border:1px dashed var(--linha);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--texto-suave);font-size:13px}
+.divisoria{width:1px;height:36px;background:var(--linha)}
+.sistema b{display:block;font-size:17px;line-height:1.2}
+.sistema span{font-size:13px;color:var(--texto-suave)}
+.topo-dir{margin-left:auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.base{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--texto-suave)}
+.ponto{width:9px;height:9px;border-radius:50%;background:var(--verde);flex:none}
+.ponto.erro{background:var(--vermelho)}
+
+/* Controle segmentado */
+.seg{display:inline-flex;border:1px solid var(--linha);border-radius:6px;overflow:hidden;background:var(--campo)}
+.seg button{border:0;background:transparent;height:36px;padding:0 14px;font-weight:700;cursor:pointer;color:var(--texto)}
+.seg button+button{border-left:1px solid var(--linha)}
+.seg button[aria-pressed="true"]{background:var(--navy);color:var(--branco)}
+:root[data-tema="escuro"] .seg button[aria-pressed="true"]{background:var(--azul-claro);color:var(--navy)}
+
+/* Abas principais */
+.abas{background:var(--navy);border-bottom:1px solid var(--linha)}
+.abas .largura{display:flex;gap:4px;overflow-x:auto}
+.abas button{border:0;background:transparent;color:var(--branco);opacity:.72;font-weight:700;padding:13px 16px 10px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.abas button[aria-selected="true"]{opacity:1;border-bottom-color:var(--amarelo)}
+.pilula{background:var(--vermelho);color:var(--branco);border-radius:999px;font-size:12px;padding:1px 8px;line-height:1.5}
+
+/* Cabeçalho da página */
+.cab{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 0 16px}
+.cab h1{font-size:26px;margin:0;line-height:1.2}
+.cab p{margin:4px 0 0;color:var(--texto-suave)}
+.acoes{display:flex;gap:10px;flex-wrap:wrap}
+.btn{height:38px;border-radius:6px;padding:0 16px;font-weight:700;cursor:pointer;border:1px solid transparent}
+.btn-primario{background:var(--navy);color:var(--branco)}
+:root[data-tema="escuro"] .btn-primario{border-color:var(--azul-claro)}
+.btn-secundario{background:transparent;border-color:var(--linha);color:var(--texto)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-pagina{height:34px;min-width:34px;padding:0 10px;border-radius:6px;border:1px solid var(--linha);background:transparent;font-weight:700;cursor:pointer}
+.btn-pagina[aria-current="page"]{background:var(--navy);color:var(--branco);border-color:var(--navy)}
+:root[data-tema="escuro"] .btn-pagina[aria-current="page"]{background:var(--azul-claro);color:var(--navy);border-color:var(--azul-claro)}
+.btn-pagina:disabled{opacity:.45;cursor:not-allowed}
+
+/* Indicadores */
+.indicadores{display:grid;grid-template-columns:repeat(4,1fr);background:var(--painel);border:1px solid var(--linha);border-radius:10px;margin-bottom:16px;overflow:hidden}
+.ind{padding:14px 18px;border-left:1px solid var(--linha)}
+.ind:first-child{border-left:0}
+.ind .rot{font-size:13px;font-weight:700;color:var(--texto-suave)}
+.ind .val{font-size:24px;font-weight:700;line-height:1.3}
+.ind .var{font-size:13px}
+.pos{color:var(--verde)} .neg{color:var(--vermelho)}
+:root[data-tema="escuro"] .pos{color:color-mix(in srgb,var(--verde) 55%,var(--branco))}
+:root[data-tema="escuro"] .neg{color:color-mix(in srgb,var(--vermelho) 55%,var(--branco))}
+
+/* Painéis */
+.painel{background:var(--painel);border:1px solid var(--linha);border-radius:10px;margin-bottom:16px}
+.painel>h2{font-size:17px;margin:0;padding:14px 18px 0}
+.filtros{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;padding:14px 18px}
+.campo label{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
+.campo input,.campo select{height:38px;border:1px solid var(--linha);border-radius:6px;background:var(--campo);padding:0 10px;min-width:170px}
+.campo input:focus,.campo select:focus{outline:2px solid var(--azul);outline-offset:0;border-color:var(--azul)}
+.busca{position:relative}
+.busca svg{position:absolute;left:10px;top:11px;width:16px;height:16px;stroke:var(--texto-suave)}
+.busca input{padding-left:32px;min-width:240px}
+
+/* Tabelas */
+.rolagem{overflow-x:auto;border-top:1px solid var(--linha)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--navy);color:var(--branco);font-weight:700;text-align:center;padding:9px 10px;border:1px solid var(--linha);white-space:nowrap}
+td{padding:8px 10px;border:1px solid var(--linha);text-align:center}
+td.txt{text-align:left}
+tbody tr:nth-child(even){background:var(--linha-par)}
+tbody tr:hover{background:var(--linha-hover)}
+tr.total td{background:var(--amarelo);color:var(--navy);font-weight:700}
+.rodape-tab{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;font-size:13px;color:var(--texto-suave)}
+.pag{display:flex;gap:6px;flex-wrap:wrap}
+
+/* Etiquetas */
+.etq{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.etq-verde{background:var(--verde);color:var(--branco)}
+.etq-vermelho{background:var(--vermelho);color:var(--branco)}
+.etq-amarelo{background:var(--amarelo);color:var(--navy)}
+.etq-azul{background:var(--azul);color:var(--branco)}
+
+/* Avisos, tela vazia, notificação */
+.aviso{border:1px solid var(--linha);border-left:5px solid var(--azul);border-radius:6px;background:var(--painel);padding:12px 16px;margin-bottom:16px}
+.aviso b{display:block}
+.aviso.erro{border-left-color:var(--vermelho)}
+.vazio{border:1px dashed var(--linha);border-radius:10px;margin:18px;padding:28px;text-align:center;color:var(--texto-suave)}
+.notif{position:fixed;right:20px;bottom:20px;background:var(--navy);color:var(--branco);border-left:5px solid var(--verde);border-radius:6px;padding:12px 18px;font-weight:700;box-shadow:0 4px 14px color-mix(in srgb,var(--navy) 35%,transparent);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
+:root[data-tema="escuro"] .notif{border:1px solid var(--azul-claro);border-left:5px solid var(--verde)}
+.notif.ativa{opacity:1;transform:none}
+
+/* Gráfico de barras */
+.barras{padding:6px 18px 16px;display:grid;gap:8px}
+.barra{display:grid;grid-template-columns:minmax(120px,240px) 1fr 48px;gap:10px;align-items:center;font-size:14px}
+.barra .trilha{background:var(--trilha);border-radius:4px;height:18px;overflow:hidden}
+.barra .trilha i{display:block;height:100%;background:var(--azul);border-radius:4px}
+.barra .n{text-align:right;font-weight:700}
+.secao[hidden]{display:none}
+.nota{font-size:13px;color:var(--texto-suave);padding:0 18px 14px;margin:0}
+
+@media (max-width:820px){
+  .indicadores{grid-template-columns:repeat(2,1fr)}
+  .ind:nth-child(3){border-left:0}
+  .ind:nth-child(n+3){border-top:1px solid var(--linha)}
+  .topo-dir{margin-left:0;width:100%;justify-content:space-between}
+  .divisoria{display:none}
+  .campo input,.campo select,.busca input{min-width:0;width:100%}
+  .campo{flex:1 1 150px}
+  .barra{grid-template-columns:1fr 60px 36px}
+}
+@media (prefers-reduced-motion:reduce){.notif{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="largura">
+    <div class="logo-vazia" title="Logo do Grupo LLE não enviada">Logo</div>
+    <div class="divisoria" aria-hidden="true"></div>
+    <div class="sistema"><b>Painel de Check List</b><span>Empilhadeiras e transpaleteiras</span></div>
+    <div class="topo-dir">
+      <div class="base" id="base"><span class="ponto" id="base-ponto"></span><span id="base-txt">Carregando a base…</span></div>
+      <div class="seg" role="group" aria-label="Tema">
+        <button type="button" data-tema-btn="claro">Claro</button>
+        <button type="button" data-tema-btn="escuro">Escuro</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="abas" aria-label="Abas principais">
+  <div class="largura" role="tablist">
+    <button role="tab" data-aba="dia" aria-selected="true">Acompanhamento do dia <span class="pilula" id="pil-dia" hidden></span></button>
+    <button role="tab" data-aba="ader" aria-selected="false">Aderência</button>
+    <button role="tab" data-aba="nc" aria-selected="false">Não conformidades <span class="pilula" id="pil-nc" hidden></span></button>
+    <button role="tab" data-aba="reg" aria-selected="false">Registros</button>
+  </div>
+</nav>
+
+<main class="largura">
+  <div class="cab">
+    <div><h1 id="titulo"></h1><p id="frase"></p></div>
+    <div class="acoes">
+      <button class="btn btn-secundario" id="btn-exportar" type="button">Exportar tabela</button>
+      <button class="btn btn-primario" id="btn-atualizar" type="button">Atualizar dados</button>
+    </div>
+  </div>
+  <div id="avisos"></div>
+
+  <!-- Acompanhamento do dia -->
+  <section class="secao" id="sec-dia">
+    <div class="indicadores" id="ind-dia"></div>
+    <div class="painel">
+      <div class="filtros">
+        <div class="campo"><label for="dia-data">Data</label><input type="date" id="dia-data"></div>
+        <div class="campo"><label for="dia-gestor">Gestor</label><select id="dia-gestor"></select></div>
+        <div class="campo"><label for="dia-turno">Turno</label><select id="dia-turno"></select></div>
+        <div class="campo"><label>Situação</label>
+          <div class="seg" role="group" aria-label="Situação" id="dia-sit">
+            <button type="button" data-v="" aria-pressed="true">Todos</button>
+            <button type="button" data-v="Feito" aria-pressed="false">Feito</button>
+            <button type="button" data-v="Pendente" aria-pressed="false">Pendente</button>
+          </div>
+        </div>
+      </div>
+      <div id="tab-dia"></div>
+    </div>
+  </section>
+
+  <!-- Aderência -->
+  <section class="secao" id="sec-ader" hidden>
+    <div class="indicadores" id="ind-ader"></div>
+    <div class="painel">
+      <div class="filtros">
+        <div class="campo"><label>Considerar quem fez nos últimos</label>
+          <div class="seg" role="group" aria-label="Janela" id="ader-jan">
+            <button type="button" data-v="7" aria-pressed="true">7 dias</button>
+            <button type="button" data-v="15" aria-pressed="false">15 dias</button>
+            <button type="button" data-v="30" aria-pressed="false">30 dias</button>
+          </div>
+        </div>
+        <div class="campo"><label for="ader-gestor">Gestor</label><select id="ader-gestor"></select></div>
+        <div class="campo"><label for="ader-turno">Turno</label><select id="ader-turno"></select></div>
+        <div class="campo"><label for="ader-sit">Situação</label><select id="ader-sit">
+          <option value="">Todas</option><option>Faz</option><option>Parou de fazer</option><option>Nunca fez</option></select></div>
+      </div>
+      <div id="tab-ader"></div>
+    </div>
+  </section>
+
+  <!-- Não conformidades -->
+  <section class="secao" id="sec-nc" hidden>
+    <div class="indicadores" id="ind-nc"></div>
+    <div class="painel">
+      <div class="filtros">
+        <div class="campo"><label>Período</label>
+          <div class="seg" role="group" aria-label="Período" id="nc-per">
+            <button type="button" data-v="1" aria-pressed="true">Hoje</button>
+            <button type="button" data-v="7" aria-pressed="false">7 dias</button>
+            <button type="button" data-v="30" aria-pressed="false">30 dias</button>
+          </div>
+        </div>
+        <div class="campo"><label for="nc-frota">Frota</label><select id="nc-frota"></select></div>
+      </div>
+      <h2>Itens com mais não conformidades</h2>
+      <div id="graf-nc"></div>
+    </div>
+    <div class="painel"><h2>Não conformidades apontadas</h2><div style="height:12px"></div><div id="tab-nc"></div></div>
+  </section>
+
+  <!-- Registros -->
+  <section class="secao" id="sec-reg" hidden>
+    <div class="painel">
+      <div class="filtros">
+        <div class="campo busca"><label for="reg-busca">Buscar</label>
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="search" id="reg-busca" placeholder="Operador, frota ou gestor"></div>
+        <div class="campo"><label for="reg-de">De</label><input type="date" id="reg-de"></div>
+        <div class="campo"><label for="reg-ate">Até</label><input type="date" id="reg-ate"></div>
+      </div>
+      <div id="tab-reg"></div>
+    </div>
+  </section>
+</main>
+
+<div class="notif" id="notif" role="status" aria-live="polite"></div>
+
+<script>
+// ───────── Configuração ─────────
+const PLANILHA = "2PACX-1vRASJcnOgHqeLkCCdJJUBiIxGI0eb-1N9ZHl_TSawvDA-qdpMQQfIjCnQSMa0AszRMlHgvjWP16_RtC";
+const ABA_GID  = "1284416388"; // aba pub_dashboard (sem QR code e sem assinatura)
+const CSV_URL  = `https://docs.google.com/spreadsheets/d/e/${PLANILHA}/pub?gid=${ABA_GID}&single=true&output=csv`;
+const FONTES   = [u => u, u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`, u => `https://corsproxy.io/?${encodeURIComponent(u)}`];
+const RECARGA_MS = 5 * 60 * 1000;   // recarrega a cada 5 minutos
+const VIRADA_H = 6;                 // check list antes das 06h conta para o dia anterior (turno noturno)
+const INICIO_NOTURNO_H = 19;        // antes disso, operador do noturno aparece como "Aguardando turno"
+const POR_PAGINA = 20;
+
+// ───────── Estado ─────────
+let registros = [], operadores = [], itens = [], carregado = false;
+const est = { aba: "dia", pag: { dia: 1, ader: 1, nc: 1, reg: 1 }, diaSit: "", aderJan: 7, ncPer: 1 };
+const $ = id => document.getElementById(id);
+
+// ───────── Formatação ─────────
+const int = n => n ? n.toLocaleString("pt-BR") : "-";
+const pct = (a, b) => b ? (a / b * 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%" : "-";
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const br = s => s ? s.split("-").reverse().join("/") : "-";
+const hoje = () => iso(new Date());
+const somaDias = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+const norm = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ehNC = v => /N[ÃA]O\s+CO[NM]FORME/i.test(v || "");
+
+// ───────── Tema ─────────
+function aplicarTema(t) {
+  document.documentElement.dataset.tema = t;
+  document.querySelectorAll("[data-tema-btn]").forEach(b => b.setAttribute("aria-pressed", b.dataset.temaBtn === t));
+}
+(function () {
+  let t = null;
+  try { t = localStorage.getItem("lle-tema"); } catch (e) {}
+  if (t !== "claro" && t !== "escuro") t = matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+  aplicarTema(t);
+  document.querySelectorAll("[data-tema-btn]").forEach(b => b.addEventListener("click", () => {
+    aplicarTema(b.dataset.temaBtn);
+    try { localStorage.setItem("lle-tema", b.dataset.temaBtn); } catch (e) {}
+  }));
+})();
+
+// ───────── Carga dos dados ─────────
+function lerCSV(t) {
+  const linhas = []; let lin = [], cel = "", asp = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (asp) { if (c === '"') { if (t[i + 1] === '"') { cel += '"'; i++; } else asp = false; } else cel += c; }
+    else if (c === '"') asp = true;
+    else if (c === ",") { lin.push(cel); cel = ""; }
+    else if (c === "\n") { lin.push(cel); linhas.push(lin); lin = []; cel = ""; }
+    else if (c !== "\r") cel += c;
+  }
+  if (cel || lin.length) { lin.push(cel); linhas.push(lin); }
+  return linhas;
+}
+
+async function buscar() {
+  for (const f of FONTES) {
+    try {
+      const r = await fetch(f(CSV_URL), { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const t = await r.text();
+      if (/^\s*</.test(t) || !t.includes("NOME COMPLETO")) throw new Error("resposta não é a planilha");
+      return t;
+    } catch (e) { /* tenta a próxima fonte */ }
+  }
+  throw new Error("sem acesso à planilha publicada");
+}
+
+function processar(texto) {
+  const L = lerCSV(texto), cab = L[0].map(h => h.trim());
+  const ix = n => cab.indexOf(n);
+  const cNome = ix("NOME COMPLETO"), cGest = ix("GESTOR"), cEq = ix("EQUIPAMENTO"), cFrota = ix("Nº FROTA"),
+        cHor = ix("HORIMETRO"), cData = ix("DATA REGISTRO"), cObs = ix("OBSERVAÇÕES"), cCad = ix("operador_cadastro"),
+        oNome = ix("nome_completo"), oGest = ix("gestor"), oTurno = ix("turno"), oTipo = ix("tipo_equipamento"), oFrota = ix("numero_frota");
+  const fimItens = cCad >= 0 ? cCad : cab.length;
+  const colItens = [];
+  for (let j = cData + 1; j < fimItens; j++) if (j !== cObs && cab[j]) colItens.push(j);
+  itens = colItens.map(j => cab[j]);
+
+  registros = []; operadores = [];
+  for (let i = 1; i < L.length; i++) {
+    const r = L[i];
+    const nome = (r[cNome] || "").trim(), frota = (r[cFrota] || "").trim();
+    const m = (r[cData] || "").match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/);
+    if (nome && m && !/ADM\.MASTER/i.test(nome) && frota !== "0" && frota !== "") {
+      let dia = `${m[3]}-${m[2]}-${m[1]}`;
+      if (+m[4] < VIRADA_H) dia = somaDias(dia, -1);
+      const cad = cCad >= 0 ? (r[cCad] || "").trim() : "";
+      registros.push({
+        nome, op: norm(cad || nome), gestor: (r[cGest] || "").trim(), equip: (r[cEq] || "").trim(), frota,
+        hor: (r[cHor] || "").trim(), dia, hora: `${m[4]}:${m[5]}`, dataReal: `${m[1]}/${m[2]}/${m[3]}`,
+        obs: cObs >= 0 ? (r[cObs] || "").trim() : "", nc: colItens.filter(j => ehNC(r[j])).map(j => cab[j])
+      });
+    }
+    if (oNome >= 0) {
+      const on = (r[oNome] || "").trim();
+      if (on && !/ADM\.MASTER/i.test(on))
+        operadores.push({ nome: on, op: norm(on), gestor: (r[oGest] || "").trim(), turno: (r[oTurno] || "").trim(), tipo: (r[oTipo] || "").trim(), frota: (r[oFrota] || "").trim() });
+    }
+  }
+  registros.sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? 1 : -1));
+  operadores.sort((a, b) => a.gestor.localeCompare(b.gestor, "pt") || a.nome.localeCompare(b.nome, "pt"));
+}
+
+async function carregar(avisar) {
+  const btn = $("btn-atualizar"); btn.disabled = true;
+  try {
+    processar(await buscar());
+    carregado = true;
+    $("avisos").innerHTML = "";
+    $("base-ponto").className = "ponto";
+    $("base-txt").textContent = "Base atualizada hoje às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    if (!$("dia-data").value) $("dia-data").value = hoje();
+    preencherFiltros(); desenhar();
+    if (avisar) notificar("Dados atualizados.");
+  } catch (e) {
+    $("base-ponto").className = "ponto erro";
+    $("base-txt").textContent = "Base não carregada";
+    $("avisos").innerHTML = `<div class="aviso erro" role="alert"><b>Não foi possível carregar a planilha</b>O painel não conseguiu ler a aba publicada (${esc(e.message)}). Confira em Arquivo → Compartilhar → Publicar na Web se a aba pub_dashboard continua publicada em CSV e clique em Atualizar dados.</div>`;
+    if (!carregado) desenhar();
+  } finally { btn.disabled = false; }
+}
+
+// ───────── Componentes ─────────
+function notificar(msg) { const n = $("notif"); n.textContent = msg; n.classList.add("ativa"); clearTimeout(notificar.t); notificar.t = setTimeout(() => n.classList.remove("ativa"), 2500); }
+function opcoes(sel, lista, todos) { const v = sel.value; sel.innerHTML = `<option value="">${todos}</option>` + lista.map(x => `<option>${esc(x)}</option>`).join(""); sel.value = lista.includes(v) ? v : ""; }
+function unicos(arr) { return [...new Set(arr.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt", { numeric: true })); }
+function preencherFiltros() {
+  const g = unicos(operadores.map(o => o.gestor)), t = unicos(operadores.map(o => o.turno));
+  opcoes($("dia-gestor"), g, "Todos"); opcoes($("ader-gestor"), g, "Todos");
+  opcoes($("dia-turno"), t, "Todos"); opcoes($("ader-turno"), t, "Todos");
+  opcoes($("nc-frota"), unicos(registros.filter(r => r.nc.length).map(r => r.frota)), "Todas");
+}
+function indicadores(id, lista) {
+  $(id).innerHTML = lista.map(i => `<div class="ind"><div class="rot">${esc(i.rot)}</div><div class="val">${i.val}</div><div class="var ${i.cls || ""}">${esc(i.var || "")}</div></div>`).join("");
+}
+const ETQ = { "Feito": "verde", "Pendente": "vermelho", "Aguardando turno": "azul", "Faz": "verde", "Parou de fazer": "amarelo", "Nunca fez": "vermelho" };
+const etq = s => `<span class="etq etq-${ETQ[s] || "azul"}">${esc(s)}</span>`;
+
+let ultimaTabela = { nome: "tabela", cab: [], linhas: [] };
+function tabela(alvo, chave, cab, linhas, total, vazio) {
+  ultimaTabela = { nome: chave, cab: cab.map(c => c.t), linhas: linhas.map(l => l.map(c => c.x ?? c)) };
+  if (!linhas.length) { $(alvo).innerHTML = `<div class="vazio">${esc(vazio)}</div>`; return; }
+  const paginas = Math.max(1, Math.ceil(linhas.length / POR_PAGINA));
+  est.pag[chave] = Math.min(est.pag[chave], paginas);
+  const p = est.pag[chave], ini = (p - 1) * POR_PAGINA, vis = linhas.slice(ini, ini + POR_PAGINA);
+  const cel = (c, j) => `<td class="${cab[j].txt ? "txt" : ""}">${c.h ?? esc(c.x ?? c)}</td>`;
+  const botoes = [];
+  botoes.push(`<button class="btn-pagina" data-p="${p - 1}" ${p === 1 ? "disabled" : ""} aria-label="Página anterior">Anterior</button>`);
+  for (let k = Math.max(1, p - 2); k <= Math.min(paginas, p + 2); k++) botoes.push(`<button class="btn-pagina" data-p="${k}" ${k === p ? 'aria-current="page"' : ""}>${k}</button>`);
+  botoes.push(`<button class="btn-pagina" data-p="${p + 1}" ${p === paginas ? "disabled" : ""} aria-label="Próxima página">Próxima</button>`);
+  $(alvo).innerHTML = `<div class="rolagem"><table><thead><tr>${cab.map(c => `<th scope="col">${esc(c.t)}</th>`).join("")}</tr></thead><tbody>` +
+    vis.map(l => `<tr>${l.map(cel).join("")}</tr>`).join("") +
+    (total && p === paginas ? `<tr class="total">${total.map((c, j) => `<td class="${cab[j].txt ? "txt" : ""}">${esc(c)}</td>`).join("")}</tr>` : "") +
+    `</tbody></table></div><div class="rodape-tab"><span>Mostrando ${int(vis.length)} de ${int(linhas.length)}</span><div class="pag">${paginas > 1 ? botoes.join("") : ""}</div></div>`;
+  $(alvo).querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { est.pag[chave] = +b.dataset.p; desenhar(); }));
+}
+
+// ───────── Telas ─────────
+const TEXTOS = {
+  dia: ["Acompanhamento do dia", "Quem já fez e quem ainda não fez o check list do equipamento na data escolhida."],
+  ader: ["Aderência", "Quem faz, quem parou de fazer e quem nunca fez o check list, por operador cadastrado."],
+  nc: ["Não conformidades", "Itens apontados como não conformes nos check lists do período."],
+  reg: ["Registros", "Todos os check lists registrados, do mais recente para o mais antigo."]
+};
+const porOp = () => { const m = new Map(); registros.forEach(r => { if (!m.has(r.op)) m.set(r.op, []); m.get(r.op).push(r); }); return m; };
+
+function telaDia() {
+  const dia = $("dia-data").value || hoje(), ehHoje = dia === hoje(), agoraH = new Date().getHours(), mapa = porOp();
+  const base = operadores.map(o => {
+    const rs = (mapa.get(o.op) || []).filter(r => r.dia === dia);
+    const ult = rs[0];
+    let sit = ult ? "Feito" : "Pendente";
+    if (!ult && ehHoje && /NOTURNO/i.test(o.turno) && agoraH >= VIRADA_H && agoraH < INICIO_NOTURNO_H) sit = "Aguardando turno";
+    return { o, ult, sit, nc: rs.reduce((s, r) => s + r.nc.length, 0) };
+  });
+  const feitos = base.filter(x => x.sit === "Feito").length, pend = base.filter(x => x.sit === "Pendente").length, agu = base.filter(x => x.sit === "Aguardando turno").length;
+  const ncDia = registros.filter(r => r.dia === dia).reduce((s, r) => s + r.nc.length, 0);
+  indicadores("ind-dia", [
+    { rot: "Operadores cadastrados", val: int(base.length), var: "na dim_operadores" },
+    { rot: "Fizeram o check list", val: int(feitos), var: pct(feitos, base.length) + " dos operadores", cls: "pos" },
+    { rot: "Pendentes", val: int(pend), var: agu ? int(agu) + " aguardando o turno da noite" : "sem check list na data", cls: pend ? "neg" : "" },
+    { rot: "Não conformidades", val: int(ncDia), var: "itens apontados na data", cls: ncDia ? "neg" : "" }
+  ]);
+  const pil = $("pil-dia"); pil.hidden = !pend; pil.textContent = pend;
+  const g = $("dia-gestor").value, t = $("dia-turno").value;
+  const vis = base.filter(x => (!g || x.o.gestor === g) && (!t || x.o.turno === t) && (!est.diaSit || x.sit === est.diaSit))
+    .sort((a, b) => (a.sit === "Pendente" ? 0 : a.sit === "Aguardando turno" ? 1 : 2) - (b.sit === "Pendente" ? 0 : b.sit === "Aguardando turno" ? 1 : 2));
+  tabela("tab-dia", "dia",
+    [{ t: "Operador", txt: 1 }, { t: "Gestor" }, { t: "Turno" }, { t: "Equipamento" }, { t: "Frota" }, { t: "Horário do check list" }, { t: "Frota registrada" }, { t: "Itens não conformes" }, { t: "Situação" }],
+    vis.map(x => [x.o.nome, x.o.gestor, x.o.turno, x.o.tipo || "-", x.o.frota, x.ult ? x.ult.hora : "-", x.ult ? x.ult.frota : "-", int(x.nc), { x: x.sit, h: etq(x.sit) }]),
+    ["TOTAL", "", "", "", "", "", "", int(vis.reduce((s, x) => s + x.nc, 0)), `${int(vis.filter(x => x.sit === "Feito").length)} de ${int(vis.length)} feitos`],
+    "Nenhum operador para os filtros escolhidos. Limpe os filtros para ver a lista completa.");
+}
+
+function telaAder() {
+  const fim = hoje(), corte = somaDias(fim, -(est.aderJan - 1)), mapa = porOp();
+  const base = operadores.map(o => {
+    const rs = mapa.get(o.op) || [], ult = rs[0];
+    const dias = new Set(rs.filter(r => r.dia >= corte).map(r => r.dia)).size;
+    return { o, ult, dias, sit: !ult ? "Nunca fez" : ult.dia >= corte ? "Faz" : "Parou de fazer" };
+  });
+  const n = s => base.filter(x => x.sit === s).length;
+  indicadores("ind-ader", [
+    { rot: "Operadores cadastrados", val: int(base.length), var: `corte em ${br(corte)}` },
+    { rot: "Faz", val: int(n("Faz")), var: pct(n("Faz"), base.length) + " dos operadores", cls: "pos" },
+    { rot: "Parou de fazer", val: int(n("Parou de fazer")), var: "último check list antes do corte", cls: n("Parou de fazer") ? "neg" : "" },
+    { rot: "Nunca fez", val: int(n("Nunca fez")), var: "sem nenhum check list na base", cls: n("Nunca fez") ? "neg" : "" }
+  ]);
+  const g = $("ader-gestor").value, t = $("ader-turno").value, s = $("ader-sit").value, ord = { "Nunca fez": 0, "Parou de fazer": 1, "Faz": 2 };
+  const vis = base.filter(x => (!g || x.o.gestor === g) && (!t || x.o.turno === t) && (!s || x.sit === s)).sort((a, b) => ord[a.sit] - ord[b.sit]);
+  tabela("tab-ader", "ader",
+    [{ t: "Operador", txt: 1 }, { t: "Gestor" }, { t: "Turno" }, { t: "Equipamento" }, { t: "Frota" }, { t: "Último check list" }, { t: `Dias com check list (${est.aderJan} dias)` }, { t: "Situação" }],
+    vis.map(x => [x.o.nome, x.o.gestor, x.o.turno, x.o.tipo || "-", x.o.frota, x.ult ? br(x.ult.dia) : "-", int(x.dias), { x: x.sit, h: etq(x.sit) }]),
+    ["TOTAL", "", "", "", "", "", "", `${int(vis.length)} operadores`],
+    "Nenhum operador para os filtros escolhidos. Limpe os filtros para ver a lista completa.");
+}
+
+function telaNC() {
+  const fim = hoje(), ini = somaDias(fim, -(est.ncPer - 1)), fr = $("nc-frota").value;
+  const rs = registros.filter(r => r.dia >= ini && r.dia <= fim);
+  const comNC = rs.filter(r => r.nc.length && (!fr || r.frota === fr));
+  const linhas = []; const cont = {};
+  comNC.forEach(r => r.nc.forEach(it => { linhas.push([br(r.dia), r.hora, r.equip, r.frota, r.nome, it, r.obs || "-"]); cont[it] = (cont[it] || 0) + 1; }));
+  const totalNC = rs.reduce((s, r) => s + r.nc.length, 0), ncHoje = registros.filter(r => r.dia === fim).reduce((s, r) => s + r.nc.length, 0);
+  indicadores("ind-nc", [
+    { rot: "Check lists no período", val: int(rs.length), var: `${br(ini)} a ${br(fim)}` },
+    { rot: "Não conformidades", val: int(totalNC), var: "itens apontados", cls: totalNC ? "neg" : "" },
+    { rot: "Equipamentos com não conformidade", val: int(new Set(rs.filter(r => r.nc.length).map(r => r.frota)).size), var: "frotas diferentes" },
+    { rot: "Check lists com não conformidade", val: pct(rs.filter(r => r.nc.length).length, rs.length), var: "check lists com NC ÷ check lists do período" }
+  ]);
+  const pil = $("pil-nc"); pil.hidden = !ncHoje; pil.textContent = ncHoje;
+  const top = Object.entries(cont).sort((a, b) => b[1] - a[1]).slice(0, 8), max = top.length ? top[0][1] : 1;
+  $("graf-nc").innerHTML = top.length
+    ? `<div class="barras">${top.map(([k, v]) => `<div class="barra"><span>${esc(k)}</span><span class="trilha"><i style="width:${Math.max(3, v / max * 100)}%"></i></span><span class="n">${int(v)}</span></div>`).join("")}</div>`
+    : `<div class="vazio">Nenhuma não conformidade no período. Aumente o período para ver o histórico.</div>`;
+  tabela("tab-nc", "nc",
+    [{ t: "Data" }, { t: "Hora" }, { t: "Equipamento" }, { t: "Frota" }, { t: "Operador", txt: 1 }, { t: "Item não conforme", txt: 1 }, { t: "Observações", txt: 1 }],
+    linhas, ["TOTAL", "", "", "", "", `${int(linhas.length)} itens`, ""],
+    "Nenhuma não conformidade no período. Aumente o período para ver o histórico.");
+}
+
+function telaReg() {
+  const q = norm($("reg-busca").value), de = $("reg-de").value, ate = $("reg-ate").value;
+  const vis = registros.filter(r => (!q || norm(r.nome + " " + r.frota + " " + r.gestor + " " + r.equip).includes(q)) && (!de || r.dia >= de) && (!ate || r.dia <= ate));
+  tabela("tab-reg", "reg",
+    [{ t: "Data" }, { t: "Hora" }, { t: "Operador", txt: 1 }, { t: "Gestor" }, { t: "Equipamento" }, { t: "Frota" }, { t: "Horímetro" }, { t: "Itens não conformes" }, { t: "Observações", txt: 1 }],
+    vis.map(r => [r.dataReal, r.hora, r.nome, r.gestor, r.equip, r.frota, r.hor || "-", int(r.nc.length), r.obs || "-"]),
+    ["TOTAL", "", `${int(vis.length)} check lists`, "", "", "", "", int(vis.reduce((s, r) => s + r.nc.length, 0)), ""],
+    "Nenhum registro para a busca. Limpe a busca ou ajuste as datas.");
+}
+
+function desenhar() {
+  const [t, f] = TEXTOS[est.aba]; $("titulo").textContent = t; $("frase").textContent = f;
+  ["dia", "ader", "nc", "reg"].forEach(a => { $("sec-" + a).hidden = a !== est.aba; });
+  document.querySelectorAll("[data-aba]").forEach(b => b.setAttribute("aria-selected", b.dataset.aba === est.aba));
+  if (!carregado) return;
+  // As pílulas das abas dependem das telas do dia e de NC, então elas são sempre calculadas.
+  telaNC(); telaDia();
+  ({ dia: telaDia, ader: telaAder, nc: telaNC, reg: telaReg })[est.aba]();
+}
+
+// ───────── Eventos ─────────
+document.querySelectorAll("[data-aba]").forEach(b => b.addEventListener("click", () => { est.aba = b.dataset.aba; desenhar(); }));
+function segmentado(id, chave, conv) {
+  $(id).querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    est[chave] = conv(b.dataset.v); Object.keys(est.pag).forEach(k => est.pag[k] = 1); desenhar();
+  }));
+}
+segmentado("dia-sit", "diaSit", v => v); segmentado("ader-jan", "aderJan", Number); segmentado("nc-per", "ncPer", Number);
+["dia-data", "dia-gestor", "dia-turno", "ader-gestor", "ader-turno", "ader-sit", "nc-frota", "reg-busca", "reg-de", "reg-ate"].forEach(id =>
+  $(id).addEventListener("input", () => { Object.keys(est.pag).forEach(k => est.pag[k] = 1); desenhar(); }));
+$("btn-atualizar").addEventListener("click", () => carregar(true));
+$("btn-exportar").addEventListener("click", () => {
+  if (!ultimaTabela.linhas.length) { notificar("Não há linhas para exportar."); return; }
+  const linha = l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";");
+  const blob = new Blob(["﻿" + [ultimaTabela.cab, ...ultimaTabela.linhas].map(linha).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `check-list-${est.aba}-${hoje()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+  notificar("Tabela exportada.");
+});
+
+desenhar(); carregar(false); setInterval(() => carregar(false), RECARGA_MS);
+</script>
+</body>
+</html>
