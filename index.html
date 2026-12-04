@@ -101,13 +101,14 @@ button,input,select{font:inherit;color:inherit}
 
 /* Turno */
 .turnos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-.turno{border:1px solid var(--linha);border-top:4px solid var(--azul);border-radius:8px;padding:14px;background:var(--par)}
-.turno.t2{border-top-color:var(--amarelo)}
-.turno.t3{border-top-color:var(--texto)}
-.turno h3{margin:0 0 10px;font-size:15px}
-.turno div{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:14px}
-.turno div span:first-child{color:var(--suave)}
+.turno{border:1px solid var(--linha);border-left:5px solid var(--azul);border-radius:8px;padding:10px 14px;background:var(--par)}
+.turno.t2{border-left-color:var(--amarelo)}
+.turno.t3{border-left-color:var(--texto)}
+.turno .tcab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.turno h3{margin:0;font-size:15px}
+.turno h3 small{font-weight:400;color:var(--suave);font-size:13px}
 .turno .grande{font-size:22px;font-weight:700}
+.turno .tdet{margin-top:4px;font-size:13px;color:var(--suave)}
 
 /* Listas */
 .item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--linha);border-left:5px solid var(--vermelho);border-radius:6px;background:var(--par);margin-bottom:8px}
@@ -206,12 +207,11 @@ footer{text-align:center;color:var(--suave);font-size:13px;padding:8px 0 24px}
 
   <div class="indicadores" id="kpi"><div class="ind"><div class="rot">Buscando dados da planilha…</div></div></div>
 
-  <div class="l2">
-    <div class="painel"><div class="pcab"><h2>Efetividade por colaborador</h2><small>% de conformidade</small></div>
-      <div class="pcorpo"><div class="graf" style="height:300px"><canvas id="cc" role="img" aria-label="Conformidade por colaborador"></canvas></div></div></div>
-    <div class="painel"><div class="pcab"><h2>Comparativo de turno</h2><small>manhã, tarde e noite</small></div>
-      <div class="pcorpo" id="turno-b"></div></div>
-  </div>
+  <div class="painel"><div class="pcab"><h2>Efetividade por colaborador</h2><small>% de conformidade</small></div>
+    <div class="pcorpo"><div class="graf" style="height:300px"><canvas id="cc" role="img" aria-label="Conformidade por colaborador"></canvas></div></div></div>
+
+  <div class="painel"><div class="pcab"><h2>Comparativo de turno</h2><small>manhã, tarde e noite</small></div>
+    <div class="pcorpo" id="turno-b"></div></div>
 
   <div class="l2">
     <div class="painel"><div class="pcab"><h2>Equipamentos com problemas</h2><small>não conformidades detectadas</small></div>
@@ -510,12 +510,8 @@ function rColab(s) {
 function rTurno(s) {
   $("turno-b").innerHTML = '<div class="turnos">' + [["Manhã", "", "6h às 12h"], ["Tarde", "t2", "12h às 18h"], ["Noite", "t3", "18h às 6h"]].map(([t, cls, hr]) => {
     const d = s.bT[t], tot = d.c + d.nc, p = tot ? d.c / tot * 100 : null;
-    return `<div class="turno ${cls}"><h3>${t} <small style="font-weight:400;color:var(--suave)">${hr}</small></h3>
-      <div><span>Checks realizados</span><span>${int(d.checks)}</span></div>
-      <div><span>Itens avaliados</span><span>${int(tot)}</span></div>
-      <div><span>Conformes</span><span class="pos">${int(d.c)}</span></div>
-      <div><span>Não conformes</span><span class="neg">${int(d.nc)}</span></div>
-      <div><span>Conformidade</span><span class="grande" style="color:var(${p == null ? "--texto" : faixa(p)})">${pct(p)}</span></div></div>`;
+    return `<div class="turno ${cls}"><div class="tcab"><h3>${t} <small>${hr}</small></h3><span class="grande" style="color:var(${p == null ? "--texto" : faixa(p)})">${pct(p)}</span></div>
+      <div class="tdet">${int(d.checks)} checks · ${int(tot)} itens · <span class="neg">${int(d.nc)}</span> não conformes</div></div>`;
   }).join("") + "</div>";
 }
 function rEquip(s) {
@@ -597,7 +593,7 @@ $("btn-limpar").addEventListener("click", () => { ["fg", "fe", "ff", "fc", "fd",
 document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(false); });
 carregar(false); setInterval(() => carregar(false), RECARGA_MS);
 // Se uma versão nova do painel for publicada, a página se recarrega sozinha
-const VERSAO = "2026-12-04-7";
+const VERSAO = "2026-12-04-8";
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })).text();
