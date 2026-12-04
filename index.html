@@ -115,6 +115,14 @@ button,input,select{font:inherit;color:inherit}
 .item b{display:block}
 .item small{color:var(--suave);font-size:13px}
 .item .n{font-size:22px;font-weight:700;color:var(--ruim)}
+.pend{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pend h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px}
+.pilula{display:inline-block;min-width:22px;padding:1px 8px;border-radius:11px;background:var(--vermelho);color:var(--branco);font-size:12px;font-weight:700;text-align:center}
+.pilula.ok{background:var(--verde)}
+.pend .grp{font-size:13px;font-weight:700;color:var(--suave);margin:10px 0 4px}
+.pend .op{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid var(--linha);border-left:4px solid var(--vermelho);border-radius:6px;background:var(--par);margin-bottom:6px;font-size:14px}
+.pend .op small{color:var(--suave);white-space:nowrap}
+.pend .msg{color:var(--suave);font-size:14px;padding:6px 0}
 .gestor{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--linha)}
 .gestor:last-child{border-bottom:0}
 .gestor small{display:block;color:var(--suave);font-size:13px}
@@ -156,7 +164,7 @@ footer{text-align:center;color:var(--suave);font-size:13px;padding:8px 0 24px}
   .l3{grid-template-columns:1fr}
 }
 @media (max-width:760px){
-  .l2,.turnos{grid-template-columns:1fr}
+  .l2,.turnos,.pend{grid-template-columns:1fr}
   .indicadores{grid-template-columns:repeat(2,1fr)}
   .ind:nth-child(4){border-left:1px solid var(--linha)}
   .ind:nth-child(odd){border-left:0}
@@ -206,6 +214,9 @@ footer{text-align:center;color:var(--suave);font-size:13px;padding:8px 0 24px}
   </div>
 
   <div class="indicadores" id="kpi"><div class="ind"><div class="rot">Buscando dados da planilha…</div></div></div>
+
+  <div class="painel"><div class="pcab"><h2>Pendentes de check hoje</h2><small id="pend-sub"></small></div>
+    <div class="pcorpo" id="pend-b"></div></div>
 
   <div class="painel"><div class="pcab"><h2>Efetividade por colaborador</h2><small>% de conformidade</small></div>
     <div class="pcorpo"><div class="graf" style="height:300px"><canvas id="cc" role="img" aria-label="Conformidade por colaborador"></canvas></div></div></div>
@@ -257,7 +268,7 @@ const META = new Set(["QRCODE","NOME COMPLETO","GESTOR","EQUIPAMENTO","Nº FROTA
   "operador_cadastro","nome_completo","gestor","turno","tipo_equipamento","numero_frota"]);
 const CN="NOME COMPLETO", CG="GESTOR", CE="EQUIPAMENTO", CF="Nº FROTA", CD="DATA REGISTRO", CO="OBSERVAÇÕES";
 
-let raw = [], filt = [], iCols = [], carregado = false;
+let raw = [], filt = [], iCols = [], carregado = false, DIM = [];
 const CH = {};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
@@ -333,6 +344,7 @@ function processar(texto) {
   const L = lerCSV(texto), cab = L[0].map(h => h.trim());
   iCols = cab.filter(h => h && !META.has(h));
   const { dim } = montarCadastro(L, cab);
+  DIM = dim;
   const linhas = [];
   for (let i = 1; i < L.length; i++) {
     const row = {}; cab.forEach((h, j) => { if (h && !META.has(h) || [CN, CG, CE, CF, CD, CO, "HORIMETRO"].includes(h)) row[h] = (L[i][j] || "").trim(); });
@@ -475,7 +487,31 @@ function calcStats(data) {
 // ───────── Desenho ─────────
 function render() {
   const s = calcStats(filt);
-  rKPI(s); rColab(s); rTurno(s); rEquip(s); rItens(s); rSemana(s); rTrend(s); rGestor(s); rHeatmap(s); rTabela(s); rObs(filt);
+  rKPI(s); rColab(s); rTurno(s); rEquip(s); rItens(s); rSemana(s); rTrend(s); rGestor(s); rHeatmap(s); rTabela(s); rObs(filt); rPendentes();
+}
+// Quem da dim_operadores ainda não fez check hoje (diurno: qualquer check no dia; noturno: check a partir das 18h)
+function rPendentes() {
+  const agora = new Date(), hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
+  const gs = $("fg").value;
+  const fezDia = new Set(), fezNoite = new Set();
+  raw.forEach(r => {
+    if (parseDt(r[CD]) !== hoje) return;
+    const m = (r[CD] || "").match(/(\d{1,2}):(\d{2})/); const h = m ? +m[1] : 0;
+    fezDia.add(r[CN]); if (h >= 18) fezNoite.add(r[CN]);
+  });
+  const ajGestor = g => /^CLA[IY]TON/.test(semAcento(g)) ? "JEFFREY" : /^VAGNER/.test(semAcento(g)) ? "VAGNER AVELINO" : g;
+  const ops = DIM.map(d => ({ ...d, gestor: ajGestor(d.gestor) })).filter(d => !gs || d.gestor === gs);
+  const lista = (turno, feitos) => ops.filter(d => d.turno === turno && !feitos.has(d.nome)).sort((a, b) => a.gestor.localeCompare(b.gestor) || a.nome.localeCompare(b.nome));
+  const bloco = (titulo, pend, total, aguardando) => {
+    let corpo;
+    if (aguardando) corpo = `<p class="msg">O turno da noite começa às 18h. A lista aparece a partir desse horário.</p>`;
+    else if (!pend.length) corpo = `<p class="msg">Todos fizeram o check hoje.</p>`;
+    else { let g = ""; corpo = pend.map(d => { const cab = d.gestor !== g ? `<div class="grp">${esc(d.gestor || "SEM GESTOR")}</div>` : ""; g = d.gestor; return cab + `<div class="op"><span>${esc(d.nome)}</span><small>${esc(d.tipo)} · frota ${esc(d.frota)}</small></div>`; }).join(""); }
+    return `<div><h3>${titulo} <span class="pilula ${!aguardando && !pend.length ? "ok" : ""}">${aguardando ? "-" : int(pend.length) === "-" ? "0" : int(pend.length)}</span><small style="font-weight:400;color:var(--suave)">de ${total}</small></h3>${corpo}</div>`;
+  };
+  const totD = ops.filter(d => d.turno === "DIURNO").length, totN = ops.filter(d => d.turno === "NOTURNO").length;
+  $("pend-sub").textContent = agora.toLocaleDateString("pt-BR") + " · base dim_operadores";
+  $("pend-b").innerHTML = `<div class="pend">${bloco("Diurno", lista("DIURNO", fezDia), totD, false)}${bloco("Noturno", lista("NOTURNO", fezNoite), totN, agora.getHours() < 18)}</div>`;
 }
 function baseGraf() {
   Chart.defaults.font.family = 'Calibri, Carlito, "Segoe UI", Arial, sans-serif';
@@ -593,7 +629,7 @@ $("btn-limpar").addEventListener("click", () => { ["fg", "fe", "ff", "fc", "fd",
 document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(false); });
 carregar(false); setInterval(() => carregar(false), RECARGA_MS);
 // Se uma versão nova do painel for publicada, a página se recarrega sozinha
-const VERSAO = "2026-12-04-8";
+const VERSAO = "2026-12-04-9";
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })).text();
