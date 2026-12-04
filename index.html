@@ -50,6 +50,9 @@ button,input,select{font:inherit;color:inherit}
 .base{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--suave)}
 .ponto{width:9px;height:9px;border-radius:50%;background:var(--verde);flex:none}
 .ponto.erro{background:var(--vermelho)}
+.aovivo{font-weight:700;color:var(--verde);letter-spacing:.04em}
+.base.erro .aovivo{color:var(--vermelho)}
+.sistema b,.cab h1,.pcab h2{text-transform:uppercase}
 .seg{display:inline-flex;border:1px solid var(--linha);border-radius:6px;overflow:hidden;background:var(--campo)}
 .seg button{border:0;background:transparent;height:36px;padding:0 14px;font-weight:700;cursor:pointer;color:var(--texto)}
 .seg button+button{border-left:1px solid var(--linha)}
@@ -167,9 +170,9 @@ footer{text-align:center;color:var(--suave);font-size:13px;padding:8px 0 24px}
   <div class="largura">
     <img class="logo" alt="Grupo LLE" src="data:image/png;base64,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">
     <div class="divisoria" aria-hidden="true"></div>
-    <div class="sistema"><b>Check list de equipamentos</b><span>Empilhadeiras e transpaleteiras</span></div>
+    <div class="sistema"><b>Check list de equipamentos</b><span>Empilhadeiras e Transpaleteiras</span></div>
     <div class="topo-dir">
-      <div class="base"><span class="ponto" id="base-ponto"></span><span id="base-txt">Carregando a base…</span></div>
+      <div class="base" id="base"><span class="ponto" id="base-ponto"></span><span class="aovivo" id="base-vivo">AO VIVO</span><span id="base-txt">Carregando a base…</span></div>
       <div class="seg" role="group" aria-label="Tema">
         <button type="button" data-tema-btn="claro">Claro</button>
         <button type="button" data-tema-btn="escuro">Escuro</button>
@@ -181,10 +184,9 @@ footer{text-align:center;color:var(--suave);font-size:13px;padding:8px 0 24px}
 
 <main class="largura">
   <div class="cab">
-    <div><h1>Painel do check list</h1><p>Conformidade dos check lists de empilhadeiras e transpaleteiras, por colaborador, equipamento, turno e gestor.</p></div>
+    <div><h1>Painel do check list</h1><p>Conformidade dos check lists de Empilhadeiras e Transpaleteiras, por colaborador, equipamento, turno e gestor.</p></div>
     <div class="acoes">
       <button class="btn btn-secundario" id="btn-limpar" type="button">Limpar filtros</button>
-      <button class="btn btn-primario" id="btn-atualizar" type="button">Atualizar dados</button>
     </div>
   </div>
   <div id="avisos"></div>
@@ -247,7 +249,7 @@ const SHEET_ID = "2PACX-1vRASJcnOgHqeLkCCdJJUBiIxGI0eb-1N9ZHl_TSawvDA-qdpMQQfIjC
 const GID = "1284416388"; // aba pub_dashboard (sem QR code e sem assinatura)
 const SHEET_URL = `https://docs.google.com/spreadsheets/d/e/${SHEET_ID}/pub?gid=${GID}&single=true&output=csv`;
 const FONTES = [u => u, u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`, u => `https://corsproxy.io/?${encodeURIComponent(u)}`];
-const RECARGA_MS = 5 * 60 * 1000;
+const RECARGA_MS = 60 * 1000; // atualização automática a cada 1 minuto
 // Colunas que não são itens do check list
 const META = new Set(["QRCODE","NOME COMPLETO","GESTOR","EQUIPAMENTO","Nº FROTA","HORIMETRO","DATA REGISTRO","ASSINATURA","OBSERVAÇÕES","capa",
   "operador_cadastro","nome_completo","gestor","turno","tipo_equipamento","numero_frota"]);
@@ -297,7 +299,7 @@ function lerCSV(t) {
 async function buscar() {
   for (const f of FONTES) {
     try {
-      const r = await fetch(f(SHEET_URL), { cache: "no-store" });
+      const r = await fetch(f(SHEET_URL + "&t=" + Date.now()), { cache: "no-store" });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const t = await r.text();
       if (/^\s*</.test(t) || !t.includes(CN)) throw new Error("resposta não é a planilha");
@@ -317,19 +319,26 @@ function processar(texto) {
     if (!nome || /ADM\.MASTER/i.test(nome) || frota === "0") continue;
     raw.push(row);
   }
+  // Equipamento em branco: usa o tipo mais registrado para a mesma frota
+  const porFrota = {};
+  raw.forEach(r => { const e = (r[CE] || "").toUpperCase(); if (e && r[CF]) { (porFrota[r[CF]] ||= {})[e] = ((porFrota[r[CF]] || {})[e] || 0) + 1; } });
+  raw.forEach(r => {
+    r[CE] = (r[CE] || "").toUpperCase();
+    if (!r[CE]) { const m = porFrota[r[CF]]; r[CE] = m ? Object.entries(m).sort((a, b) => b[1] - a[1])[0][0] : "NÃO INFORMADO"; }
+    if (!r[CG]) r[CG] = "NÃO INFORMADO";
+  });
 }
 async function carregar(avisar) {
-  $("btn-atualizar").disabled = true;
   try {
     processar(await buscar()); carregado = true;
-    $("avisos").innerHTML = ""; $("base-ponto").className = "ponto";
-    $("base-txt").textContent = "Base atualizada hoje às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    $("avisos").innerHTML = ""; $("base-ponto").className = "ponto"; $("base").className = "base";
+    $("base-txt").textContent = "· atualizado às " + new Date().toLocaleTimeString("pt-BR");
     buildFilters(); applyF();
     if (avisar) notificar("Dados atualizados.");
   } catch (e) {
-    $("base-ponto").className = "ponto erro"; $("base-txt").textContent = "Base não carregada";
-    $("avisos").innerHTML = `<div class="aviso" role="alert"><b>Não foi possível carregar a planilha</b>O painel não conseguiu ler a aba publicada (${esc(e.message)}). Confira em Arquivo → Compartilhar → Publicar na Web se a aba pub_dashboard continua publicada em CSV e clique em Atualizar dados.</div>`;
-  } finally { $("btn-atualizar").disabled = false; }
+    $("base-ponto").className = "ponto erro"; $("base").className = "base erro"; $("base-txt").textContent = "· sem conexão, tentando de novo";
+    $("avisos").innerHTML = `<div class="aviso" role="alert"><b>Não foi possível carregar a planilha</b>O painel não conseguiu ler a aba publicada (${esc(e.message)}). Confira em Arquivo → Compartilhar → Publicar na Web se a aba pub_dashboard continua publicada em CSV. O painel tenta de novo sozinho a cada 1 minuto.</div>`;
+  }
 }
 function notificar(m) { const n = $("notif"); n.textContent = m; n.classList.add("ativa"); clearTimeout(notificar.t); notificar.t = setTimeout(() => n.classList.remove("ativa"), 2500); }
 
@@ -362,7 +371,7 @@ function calcStats(data) {
   let totC = 0, totNC = 0;
   const bC = {}, bE = {}, bI = {}, bG = {}, bT = { "Manhã": { c: 0, nc: 0, checks: 0 }, "Tarde": { c: 0, nc: 0, checks: 0 } }, bS = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 }, bD = {}, hm = {};
   data.forEach(row => {
-    const nome = row[CN] || "?", equip = row[CE] || "?", gestor = row[CG] || "?", frota = row[CF] || "?", dStr = parseDt(row[CD]), turno = getTurno(row);
+    const nome = row[CN] || "NÃO INFORMADO", equip = row[CE] || "NÃO INFORMADO", gestor = row[CG] || "NÃO INFORMADO", frota = row[CF] || "-", dStr = parseDt(row[CD]), turno = getTurno(row);
     if (!bC[nome]) bC[nome] = { c: 0, nc: 0, checks: 0, gestor };
     if (!bE[equip]) bE[equip] = { c: 0, nc: 0, checks: 0, frotas: new Set() };
     if (!bG[gestor]) bG[gestor] = { c: 0, nc: 0, checks: 0, colabs: new Set() };
@@ -498,7 +507,7 @@ function rObs(data) {
 // ───────── Eventos ─────────
 ["fg", "fe", "ff", "fc", "fd", "fa"].forEach(id => $(id).addEventListener("change", applyF));
 $("btn-limpar").addEventListener("click", () => { ["fg", "fe", "ff", "fc", "fd", "fa"].forEach(id => $(id).value = ""); applyF(); notificar("Filtros limpos."); });
-$("btn-atualizar").addEventListener("click", () => carregar(true));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(false); });
 carregar(false); setInterval(() => carregar(false), RECARGA_MS);
 </script>
 </body>
