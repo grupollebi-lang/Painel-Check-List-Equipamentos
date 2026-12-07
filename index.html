@@ -331,6 +331,8 @@ const PREP = new Set(["DA", "DE", "DO", "DAS", "DOS", "E"]);
 const FILLER = new Set(["FROTA", "MAQUINA", "MAQ", "EQUIPAMENTO", "EQUIP", "EMPILHADEIRA", "TRANSPALETEIRA", "NUMERO", "NO", "OPERADOR"]);
 const turnoDoHorario = row => { const m = (row[CD] || "").match(/(\d{1,2}):(\d{2})/); if (!m) return ""; const h = +m[1]; return h >= 6 && h < 19 ? "DIURNO" : "NOTURNO"; };
 
+// Pessoas da dim_operadores que não entram no quadro (QLP) do painel
+const FORA_DO_QLP = ["RODOLFO RODRIGUES"];
 function montarCadastro(L, cab) {
   // Base dim_operadores (colunas nome_completo, gestor, turno, tipo_equipamento, numero_frota da aba pub_dashboard)
   const s = cab.indexOf("nome_completo"), dim = [];
@@ -338,6 +340,7 @@ function montarCadastro(L, cab) {
   for (let i = 1; i < L.length; i++) {
     const nome = (L[i][s] || "").trim();
     if (!nome || /ADM\.MASTER/i.test(nome)) continue;
+    if (FORA_DO_QLP.some(f => semAcento(nome).startsWith(f))) continue; // fora do quadro do painel
     dim.push({ nome, gestor: (L[i][s + 1] || "").trim(), turno: semAcento(L[i][s + 2]), tipo: (L[i][s + 3] || "").trim().toUpperCase(), frota: (L[i][s + 4] || "").trim() });
   }
   return { dim };
@@ -650,7 +653,7 @@ $("btn-limpar").addEventListener("click", () => { ["fg", "fe", "ff", "fc", "fd",
 document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(false); });
 carregar(false); setInterval(() => carregar(false), RECARGA_MS);
 // Se uma versão nova do painel for publicada, a página se recarrega sozinha
-const VERSAO = "2026-12-07-1";
+const VERSAO = "2026-12-07-2";
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })).text();
