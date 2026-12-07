@@ -80,6 +80,9 @@ button,input,select{font:inherit;color:inherit}
 .pcab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 0}
 .pcab h2{font-size:17px;margin:0}
 .pcab small{font-size:13px;color:var(--suave)}
+.pcab-dir{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.btn-peq{height:30px;padding:0 12px;font-size:13px}
+.painel:has(#pend-b[hidden]) .pcab{padding-bottom:14px}
 .pcorpo{padding:14px 18px 18px}
 .filtros{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;padding:14px 18px}
 .campo{flex:1 1 150px}
@@ -215,7 +218,7 @@ footer{text-align:center;color:var(--suave);font-size:13px;padding:8px 0 24px}
 
   <div class="indicadores" id="kpi"><div class="ind"><div class="rot">Buscando dados da planilha…</div></div></div>
 
-  <div class="painel"><div class="pcab"><h2>Pendentes de check hoje</h2><small id="pend-sub"></small></div>
+  <div class="painel"><div class="pcab"><h2>Pendentes de check hoje</h2><div class="pcab-dir"><small id="pend-sub"></small><button class="btn btn-secundario btn-peq" id="pend-tg" type="button" aria-expanded="true" aria-controls="pend-b">Ocultar</button></div></div>
     <div class="pcorpo" id="pend-b"></div></div>
 
   <div class="painel"><div class="pcab"><h2>Efetividade por colaborador</h2><small>% de conformidade</small></div>
@@ -491,28 +494,46 @@ function render() {
 }
 // Quem da dim_operadores ainda não fez check hoje (diurno: qualquer check no dia; noturno: check a partir das 18h)
 function rPendentes() {
-  const agora = new Date(), hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
+  const agora = new Date();
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const br = d => d.toLocaleDateString("pt-BR");
+  const hoje = iso(agora);
+  // Noite de referência: antes das 18h é a noite anterior (ontem 18h até hoje 6h); a partir das 18h é a noite de hoje
+  const iniNoite = new Date(agora); if (agora.getHours() < 18) iniNoite.setDate(iniNoite.getDate() - 1);
+  const fimNoite = new Date(iniNoite); fimNoite.setDate(fimNoite.getDate() + 1);
+  const dIni = iso(iniNoite), dFim = iso(fimNoite);
   const gs = $("fg").value;
   const fezDia = new Set(), fezNoite = new Set();
   raw.forEach(r => {
-    if (parseDt(r[CD]) !== hoje) return;
+    const d = parseDt(r[CD]); if (!d) return;
     const m = (r[CD] || "").match(/(\d{1,2}):(\d{2})/); const h = m ? +m[1] : 0;
-    fezDia.add(r[CN]); if (h >= 18) fezNoite.add(r[CN]);
+    if (d === hoje) fezDia.add(r[CN]);
+    if ((d === dIni && h >= 18) || (d === dFim && h < 6)) fezNoite.add(r[CN]);
   });
   const ajGestor = g => /^CLA[IY]TON/.test(semAcento(g)) ? "JEFFREY" : /^VAGNER/.test(semAcento(g)) ? "VAGNER AVELINO" : g;
   const ops = DIM.map(d => ({ ...d, gestor: ajGestor(d.gestor) })).filter(d => !gs || d.gestor === gs);
   const lista = (turno, feitos) => ops.filter(d => d.turno === turno && !feitos.has(d.nome)).sort((a, b) => a.gestor.localeCompare(b.gestor) || a.nome.localeCompare(b.nome));
-  const bloco = (titulo, pend, total, aguardando) => {
+  const bloco = (titulo, ref, pend, total) => {
     let corpo;
-    if (aguardando) corpo = `<p class="msg">O turno da noite começa às 18h. A lista aparece a partir desse horário.</p>`;
-    else if (!pend.length) corpo = `<p class="msg">Todos fizeram o check hoje.</p>`;
+    if (!total) corpo = `<p class="msg">Nenhum operador deste turno ${gs ? "para o gestor selecionado" : "na dim_operadores"}.</p>`;
+    else if (!pend.length) corpo = `<p class="msg">Todos fizeram o check.</p>`;
     else { let g = ""; corpo = pend.map(d => { const cab = d.gestor !== g ? `<div class="grp">${esc(d.gestor || "SEM GESTOR")}</div>` : ""; g = d.gestor; return cab + `<div class="op"><span>${esc(d.nome)}</span><small>${esc(d.tipo)} · frota ${esc(d.frota)}</small></div>`; }).join(""); }
-    return `<div><h3>${titulo} <span class="pilula ${!aguardando && !pend.length ? "ok" : ""}">${aguardando ? "-" : int(pend.length) === "-" ? "0" : int(pend.length)}</span><small style="font-weight:400;color:var(--suave)">de ${total}</small></h3>${corpo}</div>`;
+    const n = pend.length;
+    return `<div><h3>${titulo} <span class="pilula ${n ? "" : "ok"}">${n || 0}</span><small style="font-weight:400;color:var(--suave)">de ${total} · ${ref}</small></h3>${corpo}</div>`;
   };
   const totD = ops.filter(d => d.turno === "DIURNO").length, totN = ops.filter(d => d.turno === "NOTURNO").length;
-  $("pend-sub").textContent = agora.toLocaleDateString("pt-BR") + " · base dim_operadores";
-  $("pend-b").innerHTML = `<div class="pend">${bloco("Diurno", lista("DIURNO", fezDia), totD, false)}${bloco("Noturno", lista("NOTURNO", fezNoite), totN, agora.getHours() < 18)}</div>`;
+  const refNoite = agora.getHours() < 18 ? `noite de ${br(iniNoite)} (18h às 6h)` : `noite de hoje (a partir das 18h)`;
+  $("pend-sub").textContent = br(agora) + " · base dim_operadores";
+  $("pend-b").innerHTML = `<div class="pend">${bloco("Diurno", "hoje", lista("DIURNO", fezDia), totD)}${bloco("Noturno", refNoite, lista("NOTURNO", fezNoite), totN)}</div>`;
 }
+// Mostrar / ocultar o quadro de pendentes (lembra a escolha no navegador)
+(function () {
+  const b = $("pend-tg"), corpo = $("pend-b");
+  const aplicar = aberto => { corpo.hidden = !aberto; b.textContent = aberto ? "Ocultar" : "Mostrar"; b.setAttribute("aria-expanded", aberto); };
+  let aberto = true; try { aberto = localStorage.getItem("lle-pend") !== "0"; } catch (e) {}
+  aplicar(aberto);
+  b.addEventListener("click", () => { aberto = corpo.hidden; aplicar(aberto); try { localStorage.setItem("lle-pend", aberto ? "1" : "0"); } catch (e) {} });
+})();
 function baseGraf() {
   Chart.defaults.font.family = 'Calibri, Carlito, "Segoe UI", Arial, sans-serif';
   Chart.defaults.font.size = 13; Chart.defaults.color = cor("--suave"); Chart.defaults.animation = false;
@@ -629,7 +650,7 @@ $("btn-limpar").addEventListener("click", () => { ["fg", "fe", "ff", "fc", "fd",
 document.addEventListener("visibilitychange", () => { if (!document.hidden) carregar(false); });
 carregar(false); setInterval(() => carregar(false), RECARGA_MS);
 // Se uma versão nova do painel for publicada, a página se recarrega sozinha
-const VERSAO = "2026-12-04-9";
+const VERSAO = "2026-12-07-1";
 setInterval(async () => {
   try {
     const t = await (await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })).text();
